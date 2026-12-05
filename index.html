@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wave Generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Noto+Serif+TC:wght@500;600&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE  occasion, hushed: a parlour game at a country club, quiet and well made
+   IDEA   an engraved brass-and-ivory gauge with a calling card above it
+   PICTURE the semicircular dial: sand, camel and espresso target bands under an espresso shutter, a slim brass needle
+   COLOUR oatmeal ground, espresso, camel, sand; night is a dark tobacco study
+   TYPE   Cormorant Garamond + Noto Serif TC for the card, Inter for controls
+   LAYOUT one centred column: title row, calling card, dial, controls; same order on a phone */
+:root{color-scheme:light dark;
+--bg:light-dark(#ede5d8,#1c1713);
+--ink:light-dark(#2b231c,#efe6d8);
+--soft:light-dark(#76685a,#b3a594);
+--face:light-dark(#f7f2e9,#251f19);
+--rule:light-dark(#d5c7b1,#3d3329);
+--green:light-dark(#3b2f25,#4a3b2e);
+--gold:light-dark(#b08a5f,#c9a477);
+--sage:light-dark(#d9c8aa,#76634e);
+--btn:light-dark(#3b2f25,#e6dac6);
+--btnInk:light-dark(#f7f2e9,#1c1713)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:760px;margin:0 auto;padding:clamp(20px,4vw,44px) 16px 40px;display:grid;gap:clamp(16px,3vw,26px)}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--rule);padding-bottom:12px}
+h1{margin:0;font:600 clamp(28px,5vw,38px)/1.05 "Cormorant Garamond","Noto Serif TC",serif;letter-spacing:-.01em}
+h1 span{font-family:"Noto Serif TC",serif;font-weight:500;margin-right:.35em}
+.lang{display:flex;border:1px solid var(--rule);border-radius:999px;padding:3px}
+.lang button{border:0;background:none;color:var(--soft);font:500 14px Inter,sans-serif;min-height:36px;min-width:52px;border-radius:999px;cursor:pointer}
+.lang button[aria-pressed=true]{background:var(--green);color:#f4f1e9}
+.cats{display:flex;flex-wrap:wrap;gap:8px}
+.cats button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--rule);background:var(--face);color:var(--ink);font:500 14px Inter,"Noto Sans TC",sans-serif;cursor:pointer;white-space:nowrap}
+.cats button:hover{border-color:var(--gold)}
+.cats button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#f7f2e9}
+.card{position:relative;background:var(--face);border:1px solid var(--rule);outline:1px solid var(--rule);outline-offset:-7px;padding:22px clamp(16px,4vw,34px);display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px}
+.term{font:600 clamp(24px,5vw,36px)/1.1 "Cormorant Garamond","Noto Serif TC",serif;text-wrap:balance}
+.term small{display:block;font:400 14px/1.4 Inter,sans-serif;color:var(--soft);margin-top:6px}
+.term.r{text-align:right}
+.arrow{width:clamp(36px,8vw,70px);height:12px;color:var(--gold)}
+.count{position:absolute;top:-11px;left:50%;transform:translateX(-50%);background:var(--bg);padding:0 10px;font-size:13px;color:var(--soft);white-space:nowrap;font-variant-numeric:tabular-nums}
+.dial{position:relative;aspect-ratio:400/228;width:100%;touch-action:none}
+.dial svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#cover{transform-box:view-box;transform-origin:200px 204px;transition:transform .9s cubic-bezier(.65,0,.25,1)}
+#cover.open{transform:rotate(180deg)}
+#needle{cursor:grab}
+.ends{display:flex;justify-content:space-between;font-size:14px;color:var(--soft);margin-top:-6px}
+.controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.controls button{min-height:48px;border-radius:4px;border:1px solid var(--btn);background:none;color:var(--ink);font:500 15px Inter,"Noto Sans TC",sans-serif;cursor:pointer;padding:0 8px}
+.controls button.main{background:var(--btn);color:var(--btnInk)}
+.controls button:hover{background:color-mix(in srgb,var(--btn) 12%,transparent)}
+.controls button.main:hover{background:color-mix(in srgb,var(--btn) 85%,var(--bg))}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.hint{margin:0;font-size:14px;color:var(--soft);text-align:center;text-wrap:balance}
+kbd{font:inherit;border:1px solid var(--rule);border-radius:3px;padding:0 5px}
+@media(max-width:600px){.cats{flex-wrap:nowrap;overflow-x:auto;margin-inline:-16px;padding:2px 16px;scrollbar-width:none}.cats button{flex:none}}
+@media(max-width:600px){.controls{grid-template-columns:repeat(2,minmax(0,1fr))}.card{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);padding:20px 14px}.kb{display:none}}
+@media(prefers-reduced-motion:reduce){#cover{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Wave Generator</h1>
+    <div class="lang" role="group" aria-label="Language">
+      <button id="lzh" aria-pressed="true">中文</button>
+      <button id="len" aria-pressed="false">EN</button>
+    </div>
+  </header>
+
+  <div class="cats" id="cats" role="group" aria-label="Categories"></div>
+
+  <section class="card" aria-live="polite">
+    <div class="count" id="count"></div>
+    <div class="term" id="tl"></div>
+    <svg class="arrow" viewBox="0 0 70 12" aria-hidden="true"><path d="M1 6h68M7 1 1 6l6 5M63 1l6 5-6 5" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+    <div class="term r" id="tr"></div>
+  </section>
+
+  <div>
+    <div class="dial" id="dial">
+      <svg viewBox="0 0 400 228" id="svg" role="img" aria-label="Dial">
+        <defs>
+          <clipPath id="top"><rect x="-10" y="-10" width="420" height="214"/></clipPath>
+          <clipPath id="face"><path d="M18 204a182 182 0 0 1 364 0Z"/></clipPath>
+        </defs>
+        <path d="M10 204a190 190 0 0 1 380 0" fill="none" stroke="var(--rule)" stroke-width="1"/>
+        <path d="M18 204a182 182 0 0 1 364 0Z" fill="var(--face)" stroke="var(--gold)" stroke-width="1.2"/>
+        <g id="ticks"></g>
+        <g clip-path="url(#face)"><g id="target"></g></g>
+        <g clip-path="url(#top)"><g id="cover"></g></g>
+        <g id="needle"></g>
+        <rect x="0" y="204" width="400" height="10" rx="2" fill="var(--green)"/>
+        <rect x="0" y="216" width="400" height="1" fill="var(--gold)"/>
+      </svg>
+    </div>
+    <div class="ends"><span id="el"></span><span id="er"></span></div>
+  </div>
+
+  <div class="controls">
+    <button id="bPrev"></button>
+    <button id="bNext"></button>
+    <button id="bSpin" class="main"></button>
+    <button id="bCover"></button>
+  </div>
+  <p class="hint" id="hint"></p>
+</div>
+
+<script>
+{
+const CATS=[
+{k:"classic",zh:"經典",en:"Classic",c:[
+["冷","熱","Cold","Hot"],["被低估","被高估","Underrated","Overrated"],["無聊","刺激","Boring","Thrilling"],["便宜","昂貴","Cheap","Expensive"],
+["小眾","大眾","Niche","Mainstream"],["軟","硬","Soft","Hard"],["安靜","吵鬧","Quiet","Loud"],["過時","流行","Outdated","Trendy"],
+["醜","美","Ugly","Beautiful"],["弱","強","Weak","Strong"],["簡單","困難","Easy","Difficult"],["沒用","有用","Useless","Useful"],
+["悲傷","快樂","Sad","Happy"],["可怕","可愛","Scary","Cute"],["舊","新","Old","New"],["慢","快","Slow","Fast"],
+["乾","濕","Dry","Wet"],["輕","重","Light","Heavy"],["小","大","Small","Big"],["低調","浮誇","Low-key","Flashy"],
+["常見","罕見","Common","Rare"],["真實","虛構","Real","Fictional"],["危險","安全","Dangerous","Safe"],["窮人會做的事","有錢人會做的事","Poor-people thing","Rich-people thing"],
+["早上的活動","深夜的活動","Morning activity","Late-night activity"],["室內","戶外","Indoor","Outdoor"],["內向","外向","Introvert","Extrovert"],["給小孩的","給大人的","For kids","For adults"],
+["爛超能力","神超能力","Bad superpower","Great superpower"],["爛寵物","完美寵物","Bad pet","Perfect pet"],["爛禮物","好禮物","Bad gift","Great gift"],["爛片","神作","Bad movie","Masterpiece"],
+["不重要","很重要","Unimportant","Important"],["懶惰","勤勞","Lazy","Hardworking"],["過目即忘","令人難忘","Forgettable","Unforgettable"],["奢侈品","必需品","Luxury","Necessity"],
+["暫時","永久","Temporary","Permanent"],["人工","天然","Artificial","Natural"],["平凡","神奇","Ordinary","Magical"],["古代","未來","Ancient","Futuristic"],
+["混亂","整齊","Chaotic","Orderly"],["邪惡","善良","Evil","Good"],["反派","英雄","Villain","Hero"],["冷靜","暴躁","Calm","Hot-headed"],
+["悲觀","樂觀","Pessimistic","Optimistic"],["一點都不台","超級台","Not Taiwanese at all","Very Taiwanese"],["好唸","難唸","Easy to say","Hard to say"],["無害","致命","Harmless","Deadly"],
+["業餘","專業","Amateur","Professional"],["爛工作","夢幻工作","Bad job","Dream job"],["沒人知道","人盡皆知","Unknown","Famous"],["爛才藝","厲害才藝","Lame talent","Impressive talent"],
+["好畫","難畫","Easy to draw","Hard to draw"],["沒用的發明","偉大的發明","Useless invention","Great invention"],["討厭的聲音","療癒的聲音","Annoying sound","Soothing sound"],["夏天的東西","冬天的東西","Summer thing","Winter thing"],
+["很少人做","大家都做","Hardly anyone does it","Everyone does it"],["怪","正常","Weird","Normal"],["貓派會喜歡","狗派會喜歡","Cat people like it","Dog people like it"],["理性","感性","Logical","Emotional"],
+["科學","魔法","Science","Magic"],["低科技","高科技","Low-tech","High-tech"],["鄉村","都市","Rural","Urban"],["不能接受","可以接受","Unacceptable","Acceptable"],
+["可以原諒","不可原諒","Forgivable","Unforgivable"],["很睏","很清醒","Sleepy","Wide awake"],["爛名字","好名字","Bad name","Great name"],["脆弱","堅固","Fragile","Sturdy"],
+["圓","尖","Round","Pointy"],["壞習慣","好習慣","Bad habit","Good habit"],["保守","前衛","Conservative","Avant-garde"],["不需要技巧","需要技巧","No skill needed","Takes real skill"],
+["一定後悔","值得","Regret it","Worth it"],["不好笑","超好笑","Not funny","Hilarious"],["抽象","具體","Abstract","Concrete"],["短","長","Short","Long"],
+["路人甲","主角","Background extra","Main character"],["可疑","可信","Suspicious","Trustworthy"],["低能量","高能量","Low energy","High energy"],["宅","愛出門","Homebody","Party animal"],
+["私密","公開","Private","Public"],["可有可無","不能沒有","Could live without","Can't live without"],["令人放鬆","令人緊張","Relaxing","Stressful"],["秘密","常識","Secret","Common knowledge"],
+["噁心","乾淨","Gross","Clean"],["爛遊戲","神遊戲","Bad game","Great game"],["陰天","晴天","Gloomy","Sunny"],["一次性","可以重複用","Single use","Reusable"]]},
+{k:"love",zh:"感情",en:"Love",c:[
+["紅旗","綠旗","Red flag","Green flag"],["不浪漫","浪漫","Unromantic","Romantic"],["不適合初次約會","適合初次約會","Bad first date","Great first date"],["扣分的約會地點","加分的約會地點","Unattractive date spot","Attractive date spot"],
+["扣分的訊息開頭","加分的訊息開頭","Unattractive opening text","Attractive opening text"],["扣分的交友軟體照片","加分的交友軟體照片","Unattractive dating-app photo","Attractive dating-app photo"],["扣分的打字習慣","加分的打字習慣","Unattractive texting habit","Attractive texting habit"],["扣分的吵架方式","加分的吵架方式","Unattractive way to argue","Attractive way to argue"],
+["不能帶回家見父母","可以帶回家見父母","Not meet-the-parents material","Meet-the-parents material"],["媽媽會討厭","媽媽會喜歡","Mom would hate them","Mom would love them"],["扣分的生日禮物","加分的生日禮物","Unattractive birthday gift","Attractive birthday gift"],["合理的分手理由","離譜的分手理由","Fair reason to break up","Ridiculous reason to break up"],
+["曖昧","穩定交往","Situationship","Committed"],["正常的前任行為","可怕的前任行為","Normal ex behaviour","Scary ex behaviour"],["已讀不回","秒回","Leaves you on read","Instant replier"],["不浪漫的求婚","浪漫的求婚","Unromantic proposal","Romantic proposal"],
+["只是朋友","戀人","Just friends","Lovers"],["不會吃醋","超會吃醋","Not jealous","Very jealous"],["不值得吵","值得吵","Not worth fighting about","Worth fighting about"],["老套的告白","心動的告白","Cheesy confession","Heart-melting confession"],
+["不能公開的戀愛","全世界都知道","Secret relationship","Hard launch"],["一定會分","會結婚","Doomed couple","Endgame couple"]]},
+{k:"gender",zh:"男女",en:"Guys & girls",c:[
+["男生扣分行為","男生加分行為","Guy turn-off","Guy green flag"],["女生扣分行為","女生加分行為","Girl turn-off","Girl green flag"],["男生都不懂","男生都懂","Guys don't get it","Every guy gets it"],["女生都不懂","女生都懂","Girls don't get it","Every girl gets it"],
+["很男生的興趣","很女生的興趣","Very guy hobby","Very girl hobby"],["很男生的電影","很女生的電影","Guy movie","Girl movie"],["男生覺得帥","女生覺得帥","Guys think it's cool","Girls think it's cool"],["很直男","很細心","Clueless guy","Thoughtful guy"],
+["男友不該說的話","男友該說的話","Bad boyfriend line","Good boyfriend line"],["女友不該說的話","女友該說的話","Bad girlfriend line","Good girlfriend line"],["男生會偷偷做","女生會偷偷做","Guys secretly do it","Girls secretly do it"],["男生比較怕","女生比較怕","Guys fear it more","Girls fear it more"],
+["送女生爛禮物","送女生好禮物","Bad gift for her","Great gift for her"],["送男生爛禮物","送男生好禮物","Bad gift for him","Great gift for him"],["很 man","很 girly","Very manly","Very girly"],["男生會花錢買","女生會花錢買","Guys splurge on it","Girls splurge on it"],
+["男生的地雷話題","女生的地雷話題","Topic guys hate","Topic girls hate"],["男生扣分穿搭","男生加分穿搭","Bad outfit on a guy","Great outfit on a guy"]]},
+{k:"sports",zh:"體育",en:"Sports",c:[
+["冷門運動","熱門運動","Unpopular sport","Popular sport"],["扣分的運動","加分的運動","Unattractive sport","Attractive sport"],["扣分的健身方式","加分的健身方式","Unattractive workout","Attractive workout"],["好學的運動","難學的運動","Easy sport to learn","Hard sport to learn"],
+["不累","超累","Not tiring","Exhausting"],["安全的運動","危險的運動","Safe sport","Dangerous sport"],["不用花錢","很燒錢","Cheap sport","Expensive sport"],["看比賽很無聊","看比賽很好看","Boring to watch","Fun to watch"],
+["個人運動","團體運動","Solo sport","Team sport"],["不需要天分","全靠天分","No talent needed","Pure talent"],["被高估的球員","被低估的球員","Overrated athlete","Underrated athlete"],["隨便打打","奧運等級","Pick-up game","Olympic level"],
+["沒人看的賽事","全世界都在看","Nobody watches","The whole world watches"],["根本不算運動","絕對是運動","Barely a sport","Definitely a sport"],["老人運動","年輕人運動","Old-people sport","Young-people sport"],["差勁的應援","神應援","Lame cheer","Epic cheer"],
+["健身房扣分行為","健身房加分行為","Gym ick","Gym green flag"],["瘦身沒用","瘦身超有效","Useless for weight loss","Great for weight loss"],["不需要裝備","需要一堆裝備","No gear needed","Tons of gear"],["很少受傷","很容易受傷","Low injury risk","High injury risk"]]},
+{k:"food",zh:"美食",en:"Food",c:[
+["難吃","好吃","Tastes bad","Tastes great"],["不健康","健康","Unhealthy","Healthy"],["甜","鹹","Sweet","Savory"],["臭","香","Smelly","Fragrant"],
+["垃圾食物","高級料理","Junk food","Fine dining"],["不能吃","可以吃","Inedible","Edible"],["不辣","超辣","Mild","Spicy"],["早餐","宵夜","Breakfast food","Late-night snack"],
+["好煮","難煮","Easy to cook","Hard to cook"],["苦","甜","Bitter","Sweet"],["軟爛","酥脆","Soggy","Crispy"],["不值得排隊","值得排隊","Not worth the queue","Worth the queue"],
+["扣分的飲料","加分的飲料","Unattractive drink order","Attractive drink order"],["扣分的點餐","加分的點餐","Unattractive food order","Attractive food order"],["夜市踩雷","夜市必吃","Night-market miss","Night-market must-eat"],["不下飯","超下飯","Bad with rice","Perfect with rice"],
+["超商地雷","超商神物","Convenience-store flop","Convenience-store gem"],["火鍋不該點","火鍋必點","Bad hot-pot pick","Hot-pot must-order"]]},
+{k:"style",zh:"時尚",en:"Style",c:[
+["平價品牌","精品","Budget brand","Luxury brand"],["休閒","正式","Casual","Formal"],["扣分的穿搭","加分的穿搭","Unattractive outfit","Attractive outfit"],["扣分的配件","加分的配件","Unattractive accessory","Attractive accessory"],
+["扣分的鞋子","加分的鞋子","Unattractive shoes","Attractive shoes"],["扣分的髮型","加分的髮型","Unattractive hairstyle","Attractive hairstyle"],["扣分的香味","加分的香味","Unattractive scent","Attractive scent"],["扣分的手錶","加分的手錶","Unattractive watch","Attractive watch"],
+["扣分的包包","加分的包包","Unattractive bag","Attractive bag"],["沒品味","有品味","Tacky","Tasteful"],["不 aesthetic","很 aesthetic","Not aesthetic","Very aesthetic"],["窮酸感","Old money 感","Broke vibes","Old money vibes"],
+["暴發戶","Old money","New money","Old money"],["土","時髦","Dated","Chic"],["只流行一季","可以穿十年","One-season trend","Timeless"]]},
+{k:"rating",zh:"加分扣分",en:"Attractive or not",c:[
+["扣分的興趣","加分的興趣","Unattractive hobby","Attractive hobby"],["扣分的口頭禪","加分的口頭禪","Unattractive catchphrase","Attractive catchphrase"],["扣分的職業","加分的職業","Unattractive job","Attractive job"],["扣分的習慣","加分的習慣","Unattractive habit","Attractive habit"],
+["扣分的才藝","加分的才藝","Unattractive skill","Attractive skill"],["扣分的寵物","加分的寵物","Unattractive pet to own","Attractive pet to own"],["扣分的車","加分的車","Unattractive car","Attractive car"],["扣分的手機桌布","加分的手機桌布","Unattractive phone wallpaper","Attractive phone wallpaper"],
+["扣分的 IG 限動","加分的 IG 限動","Unattractive IG story","Attractive IG story"],["扣分的歌單","加分的歌單","Unattractive playlist","Attractive playlist"],["扣分的主修","加分的主修","Unattractive major","Attractive major"],["扣分的週末行程","加分的週末行程","Unattractive weekend plan","Attractive weekend plan"],
+["扣分的笑聲","加分的笑聲","Unattractive laugh","Attractive laugh"],["扣分的口音","加分的口音","Unattractive accent","Attractive accent"],["扣分的名字","加分的名字","Unattractive name","Attractive name"],["扣分的收藏","加分的收藏","Unattractive collection","Attractive collection"],
+["扣分的家裡擺設","加分的家裡擺設","Unattractive home decor","Attractive home decor"],["扣分的旅遊方式","加分的旅遊方式","Unattractive way to travel","Attractive way to travel"],["扣分的早晨習慣","加分的早晨習慣","Unattractive morning routine","Attractive morning routine"],["扣分的樂器","加分的樂器","Unattractive instrument","Attractive instrument"],
+["扣分的追劇品味","加分的追劇品味","Unattractive show to binge","Attractive show to binge"],["扣分的書","加分的書","Unattractive book to read","Attractive book to read"],["扣分的電玩","加分的電玩","Unattractive video game","Attractive video game"],["扣分的社群行為","加分的社群行為","Unattractive social-media habit","Attractive social-media habit"],
+["扣分的消費習慣","加分的消費習慣","Unattractive spending habit","Attractive spending habit"],["扣分的派對行為","加分的派對行為","Unattractive party move","Attractive party move"],["扣分的星座","加分的星座","Unattractive star sign","Attractive star sign"],["扣分的 MBTI","加分的 MBTI","Unattractive MBTI","Attractive MBTI"],
+["扣分的興趣班","加分的興趣班","Unattractive class to take","Attractive class to take"],["扣分的語言","加分的語言","Unattractive language to speak","Attractive language to speak"]]},
+{k:"slang",zh:"流行語",en:"Internet slang",c:[
+["Not hot","Hot","Not hot","Hot"],["Ick","Rizz","Ick","Rizz"],["Cheugy","Iconic","Cheugy","Iconic"],["過氣","當紅","Flop","It girl / It boy"],
+["不適合 TikTok","超適合 TikTok","Not TikTok-worthy","So TikTok-worthy"],["Beta","Sigma","Beta move","Sigma move"],["NPC 行為","主角行為","NPC behaviour","Main-character behaviour"],["Delulu","很清醒","Delulu","Realistic"],
+["Not slay","Slay","Not slay","Slay"],["老派","很 Z 世代","Old-school","Very Gen Z"],["尷尬","酷","Cringe","Cool"],["很 basic","很有個性","Basic","Unique"]]}
+];
+const CARDS=CATS.flatMap(g=>g.c.map(x=>[...x,g.k]));
+const CAT=Object.fromEntries(CATS.map(g=>[g.k,g]));
+const T={
+zh:{prev:"上一張",next:"換題目",spin:"轉盤",close:"蓋上",open:"揭曉",count:(a,b)=>`第 ${a} / ${b} 張`,all:"全部",
+hint:"出題者看目標後按「蓋上」，說出線索，其他人拖動指針，再按「揭曉」。",kb:" 快捷鍵：<kbd>空白</kbd> 轉盤 · <kbd>N</kbd> 換題 · <kbd>C</kbd> 蓋上／揭曉"},
+en:{prev:"Previous",next:"New card",spin:"Spin",close:"Cover",open:"Reveal",count:(a,b)=>`Card ${a} of ${b}`,all:"All",
+hint:"The clue-giver looks at the target, covers it and gives a clue; everyone else drags the needle, then reveal.",kb:" Keys: <kbd>Space</kbd> spin · <kbd>N</kbd> new card · <kbd>C</kbd> cover / reveal"}};
+const $=id=>document.getElementById(id);
+const CX=200,CY=204,R=182,BAND=7;
+const pt=(deg,r)=>{const a=(deg-180)*Math.PI/180;return[CX+r*Math.cos(a),CY+r*Math.sin(a)]};
+const sector=(a1,a2,r)=>{const[x1,y1]=pt(a1,r),[x2,y2]=pt(a2,r);return`M${CX} ${CY}L${x1.toFixed(2)} ${y1.toFixed(2)}A${r} ${r} 0 0 1 ${x2.toFixed(2)} ${y2.toFixed(2)}Z`};
+let S;
+const pool=()=>CARDS.map((c,i)=>i).filter(i=>!S.cats.length||S.cats.includes(CARDS[i][4]));
+const redeal=()=>{S.deck=shuffle(pool());S.i=0};
+const shuffle=src=>{const a=[...src];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+/* static drawing */
+$("ticks").innerHTML=Array.from({length:37},(_,i)=>{const d=i*5,big=i%9===0,[x1,y1]=pt(d,R-(big?14:7)),[x2,y2]=pt(d,R-2);
+return`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="var(--gold)" stroke-width="${big?1.2:.7}"/>`}).join("")
++[150,120].map(r=>`<path d="M${CX-r} ${CY}a${r} ${r} 0 0 1 ${2*r} 0" fill="none" stroke="var(--rule)" stroke-width=".7"/>`).join("");
+const bands=[[-2.5,"var(--sage)"],[-1.5,"var(--gold)"],[-.5,"var(--green)"],[.5,"var(--gold)"],[1.5,"var(--sage)"]];
+$("target").innerHTML=`<g id="tg">${bands.map(([k,c])=>`<path d="${sector(90+k*BAND,90+(k+1)*BAND,R)}" fill="${c}"/>`).join("")}
+<path d="${sector(90-2.5*BAND,90+2.5*BAND,R)}" fill="none" stroke="var(--face)" stroke-width=".8"/></g>`;
+$("cover").innerHTML=`<path d="M${CX-R-2} ${CY}a${R+2} ${R+2} 0 0 1 ${2*(R+2)} 0Z" fill="var(--green)"/>`
++[168,150,120,60].map(r=>`<path d="M${CX-r} ${CY}a${r} ${r} 0 0 1 ${2*r} 0" fill="none" stroke="var(--gold)" stroke-opacity=".55" stroke-width="${r===168?1.2:.6}"/>`).join("")
++`<text x="${CX}" y="${CY-80}" text-anchor="middle" fill="var(--gold)" font-family="Cormorant Garamond,serif" font-size="22" font-style="italic">Wave</text>
+<path d="M${CX-14} ${CY-68}h28" stroke="var(--gold)" stroke-width=".8"/>`;
+$("needle").innerHTML=`<g id="nd"><line x1="${CX}" y1="${CY}" x2="${CX}" y2="${CY-R+10}" stroke="#6b5039" stroke-width="3.2" stroke-linecap="round"/>
+<line x1="${CX}" y1="${CY}" x2="${CX}" y2="${CY-R+10}" stroke="var(--gold)" stroke-width="1.6" stroke-linecap="round"/>
+<line x1="${CX}" y1="${CY-R+10}" x2="${CX}" y2="${CY-R+40}" stroke="transparent" stroke-width="26"/></g>
+<circle cx="${CX}" cy="${CY}" r="16" fill="var(--green)" stroke="var(--gold)" stroke-width="1.4"/><circle cx="${CX}" cy="${CY}" r="4" fill="var(--gold)"/>`;
+
+/* render state */
+function render(){
+  const t=T[S.lang],c=CARDS[S.deck[S.i]],zh=S.lang==="zh";
+  $("lzh").setAttribute("aria-pressed",zh);$("len").setAttribute("aria-pressed",!zh);
+  document.documentElement.lang=zh?"zh-Hant":"en";
+  const L=zh?c[0]:c[2],Rt=zh?c[1]:c[3],L2=zh?c[2]:c[0],R2=zh?c[3]:c[1];
+  $("tl").innerHTML="";$("tl").append(L);const s1=document.createElement("small");s1.textContent=L2;$("tl").append(s1);
+  $("tr").innerHTML="";$("tr").append(Rt);const s2=document.createElement("small");s2.textContent=R2;$("tr").append(s2);
+  $("el").textContent="← "+L;$("er").textContent=Rt+" →";
+  $("count").textContent=CAT[c[4]][S.lang]+" · "+t.count(S.i+1,S.deck.length);
+  $("cats").innerHTML=[["",t.all,CARDS.length],...CATS.map(g=>[g.k,g[S.lang],g.c.length])].map(([k,n,m])=>
+    `<button data-k="${k}" aria-pressed="${k?S.cats.includes(k):!S.cats.length}">${n} <span style="opacity:.6">${m}</span></button>`).join("");
+  $("bPrev").textContent=t.prev;$("bNext").textContent=t.next;$("bSpin").textContent=t.spin;
+  $("bCover").textContent=S.covered?t.open:t.close;
+  $("bPrev").disabled=S.i===0;$("bPrev").style.opacity=S.i===0?.4:1;
+  $("hint").innerHTML=t.hint+'<span class="kb">'+t.kb+"</span>";
+  $("cover").classList.toggle("open",!S.covered);
+  setTarget(S.target);setNeedle(S.needle);
+}
+const setTarget=d=>$("tg").setAttribute("transform",`rotate(${(d-90).toFixed(2)} ${CX} ${CY})`);
+const setNeedle=d=>$("nd").setAttribute("transform",`rotate(${(d-90).toFixed(2)} ${CX} ${CY})`);
+
+/* actions */
+let spinning=false;
+function spin(){
+  if(spinning)return;spinning=true;
+  const from=S.target,to=8+Math.random()*164;
+  const total=(to-from)+720*(Math.random()<.5?1:-1);
+  const dur=matchMedia("(prefers-reduced-motion: reduce)").matches?0:1600,t0=performance.now();
+  const step=now=>{const k=dur?Math.min(1,(now-t0)/dur):1,e=1-Math.pow(1-k,4);
+    setTarget(from+total*e);
+    if(k<1)requestAnimationFrame(step);else{S.target=to;setTarget(to);spinning=false;save()}};
+  requestAnimationFrame(step);
+}
+function move(n){
+  if(n>0&&S.i===S.deck.length-1)redeal()
+  else S.i=Math.max(0,Math.min(S.deck.length-1,S.i+n));
+  render();save()}
+function toggleCover(){S.covered=!S.covered;render();save()}
+
+/* needle drag */
+const svg=$("svg");let drag=false;
+function aim(e){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());
+  let a=Math.atan2(CY-q.y,q.x-CX)*180/Math.PI;if(a<-90)a=180;else if(a<0)a=0;S.needle=180-a;setNeedle(S.needle)}
+svg.addEventListener("pointerdown",e=>{if(e.target.closest("#needle")||e.target.closest("svg")){drag=true;svg.setPointerCapture(e.pointerId);aim(e)}});
+svg.addEventListener("pointermove",e=>{if(drag)aim(e)});
+svg.addEventListener("pointerup",()=>{if(drag){drag=false;save()}});
+
+$("cats").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const k=b.dataset.k;
+  if(!k)S.cats=[];else S.cats=S.cats.includes(k)?S.cats.filter(x=>x!==k):[...S.cats,k];
+  if(S.cats.length===CATS.length)S.cats=[];
+  redeal();render();save()});
+$("bPrev").onclick=()=>move(-1);$("bNext").onclick=()=>move(1);$("bSpin").onclick=spin;$("bCover").onclick=toggleCover;
+$("lzh").onclick=()=>{S.lang="zh";render();save()};$("len").onclick=()=>{S.lang="en";render();save()};
+addEventListener("keydown",e=>{if(e.target.tagName==="INPUT"||e.metaKey||e.ctrlKey)return;
+  if(e.key===" "){e.preventDefault();spin()}else if(e.key==="n"||e.key==="N"||e.key==="ArrowRight")move(1);
+  else if(e.key==="ArrowLeft")move(-1);else if(e.key==="c"||e.key==="C")toggleCover()});
+
+function save(){try{localStorage.setItem("intune",JSON.stringify(S))}catch(_){}}
+function start(d){
+  let saved=null;try{saved=JSON.parse(localStorage.getItem("intune")||"null")}catch(_){}
+  const base=d&&d.deck?d:saved;
+  const ok=base&&base.v===2&&Array.isArray(base.cats)&&Array.isArray(base.deck)&&base.deck.length&&base.deck.every(i=>CARDS[i])&&base.i<base.deck.length;
+  S=ok?base:{v:2,cats:[],deck:[],i:0,lang:base?.lang==="en"?"en":"zh",target:118,needle:70,covered:false};
+  if(!ok)redeal();
+  render();
+}
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
